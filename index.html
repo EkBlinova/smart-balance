@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f5f4a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Smart Balance">
+<meta name="format-detection" content="telephone=no">
+<title>Smart Balance</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+:root{
+  --bg:#f3f0e8; --card:#fffdf8; --ink:#1b2621; --muted:#6b746f; --line:#e2ddd1;
+  --primary:#1f5f4a; --primary-ink:#fff; --soft:#e5eee9;
+  --red:#b23a2e; --red-bg:#f8e3df; --amber:#9a6412; --amber-bg:#f6ebd3;
+  --blue:#2f5a8a; --blue-bg:#e1eaf4; --gray-bg:#ebe8e0;
+  --radius:16px;
+  --safe-top:env(safe-area-inset-top,0px); --safe-bot:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#101513; --card:#19211e; --ink:#e7ece9; --muted:#97a19c; --line:#2a3430;
+    --primary:#3f9c7b; --primary-ink:#06140f; --soft:#1e2c27;
+    --red:#ef8577; --red-bg:#3a1d19; --amber:#e3b25e; --amber-bg:#33281a;
+    --blue:#8db6e3; --blue-bg:#18263a; --gray-bg:#222a27;
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);
+  font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif}
+body{min-height:100vh;min-height:100dvh}
+.num{font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--card);
+  border:1px solid var(--line);border-radius:12px;padding:12px;width:100%}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--primary);outline-offset:0;border-color:transparent}
+label{display:block;font-size:14px;color:var(--muted);margin:14px 0 6px}
+.hint{font-size:13px;color:var(--muted);margin-top:4px}
+.btn{display:block;width:100%;padding:14px;border-radius:14px;background:var(--primary);color:var(--primary-ink);
+  font-weight:600;text-align:center}
+.btn.secondary{background:var(--soft);color:var(--ink)}
+.btn.danger{background:var(--red-bg);color:var(--red)}
+.btn+.btn{margin-top:10px}
+.link{color:var(--primary);font-weight:600;padding:8px 0}
+
+/* lock */
+#lock{position:fixed;inset:0;background:var(--primary);color:#fff;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;padding:calc(24px + var(--safe-top)) 28px calc(24px + var(--safe-bot));z-index:50}
+@media (prefers-color-scheme:dark){#lock{background:#0d2a21}}
+#lock[hidden]{display:none}
+#lock .box{width:100%;max-width:340px;text-align:center}
+#lock h1{font-size:26px;margin:16px 0 6px}
+#lock p{opacity:.85;margin:0 0 20px;font-size:15px}
+#lock input{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);color:#fff;
+  text-align:center;font-size:24px;letter-spacing:8px;margin-bottom:12px}
+#lock input::placeholder{color:rgba(255,255,255,.45);letter-spacing:2px;font-size:16px}
+#lock .btn{background:#fff;color:#123b2e}
+#lock .err{color:#ffd2c9;min-height:22px;font-size:14px;margin:4px 0 8px}
+#lock .small{font-size:13px;opacity:.8;margin-top:22px;line-height:1.5}
+#lock .linkw{color:#fff;opacity:.85;text-decoration:underline;margin-top:18px;font-size:14px}
+.logo{width:72px;height:72px;border-radius:18px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+
+/* app shell */
+#app[hidden]{display:none}
+header{position:sticky;top:0;z-index:5;background:var(--bg);
+  padding:calc(10px + var(--safe-top)) 18px 10px;display:flex;align-items:center;justify-content:space-between}
+header h2{margin:0;font-size:28px;letter-spacing:-.5px}
+.iconbtn{width:40px;height:40px;border-radius:12px;background:var(--soft);display:grid;place-items:center}
+.iconbtn svg{width:20px;height:20px}
+#view{padding:4px 16px calc(96px + var(--safe-bot))}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;background:var(--card);
+  border-top:1px solid var(--line);padding:6px 4px calc(6px + var(--safe-bot))}
+nav.tabs button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;
+  font-size:11px;color:var(--muted)}
+nav.tabs button svg{width:24px;height:24px}
+nav.tabs button.on{color:var(--primary);font-weight:600}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:12px}
+.card h3{margin:0 0 10px;font-size:17px}
+.section-title{font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin:22px 4px 8px;font-weight:600}
+.big{font-size:34px;font-weight:700;letter-spacing:-1px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.stat{background:var(--soft);border-radius:12px;padding:10px 12px}
+.stat b{display:block;font-size:18px}
+.stat span{font-size:12px;color:var(--muted)}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+
+.alert{border-radius:14px;padding:12px 14px;margin-bottom:8px;font-size:15px;display:flex;gap:10px}
+.alert .dot{flex:none;width:8px;height:8px;border-radius:50%;margin-top:7px;background:currentColor}
+.alert.red{background:var(--red-bg);color:var(--red)}
+.alert.amber{background:var(--amber-bg);color:var(--amber)}
+.alert.blue{background:var(--blue-bg);color:var(--blue)}
+.alert.gray{background:var(--gray-bg);color:var(--muted)}
+.alert b{color:inherit}
+.alert .txt{color:var(--ink)}
+.alert .txt strong{color:inherit}
+
+.debt{display:block;width:100%;text-align:left}
+.debt .top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.debt .name{font-weight:650;font-size:17px}
+.badge{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;background:var(--soft);color:var(--primary);vertical-align:2px;margin-left:6px}
+.badge.red{background:var(--red-bg);color:var(--red)}
+.badge.amber{background:var(--amber-bg);color:var(--amber)}
+.debt .bal{font-size:22px;font-weight:700}
+.debt .meta{font-size:14px;color:var(--muted);margin-top:6px}
+.bar{height:6px;border-radius:6px;background:var(--gray-bg);overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;background:var(--primary);border-radius:6px}
+.bar i.warn{background:var(--amber)}
+.bar i.bad{background:var(--red)}
+
+.seg{display:flex;background:var(--gray-bg);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;padding:9px 6px;border-radius:9px;font-size:14px;font-weight:600;color:var(--muted)}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+
+table.cmp{width:100%;border-collapse:collapse;font-size:14px}
+table.cmp th{font-weight:600;color:var(--muted);text-align:right;padding:6px 4px;font-size:12px}
+table.cmp th:first-child,table.cmp td:first-child{text-align:left}
+table.cmp td{padding:9px 4px;border-top:1px solid var(--line);text-align:right}
+table.cmp tr.on td{font-weight:700;color:var(--primary)}
+
+ol.list,ul.list{margin:0;padding-left:20px}
+ol.list li,ul.list li{margin:6px 0}
+.payrow{display:flex;justify-content:space-between;padding:9px 0;border-top:1px solid var(--line)}
+.payrow:first-child{border-top:0}
+.plus{font-size:12px;color:var(--primary);font-weight:600;margin-left:6px}
+.verdict{border-radius:14px;padding:14px;font-size:16px;margin-bottom:12px}
+.verdict.good{background:var(--soft);color:var(--primary)}
+.verdict.bad{background:var(--red-bg);color:var(--red)}
+.empty{text-align:center;padding:36px 20px;color:var(--muted)}
+.empty .btn{margin-top:16px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.check{display:flex;gap:10px;align-items:flex-start;margin-top:16px;font-size:15px;color:var(--ink)}
+.check input{width:22px;height:22px;flex:none;margin:0;accent-color:var(--primary)}
+a{color:var(--primary)}
+.foot{font-size:12px;color:var(--muted);text-align:center;margin:20px 10px}
+
+/* sheet */
+#sheet{position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.4)}
+#sheet[hidden]{display:none}
+#sheet .panel{background:var(--bg);width:100%;max-width:560px;max-height:92vh;max-height:92dvh;overflow:auto;
+  border-radius:20px 20px 0 0;padding:8px 18px calc(24px + var(--safe-bot));animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+#sheet .grab{width:40px;height:5px;border-radius:5px;background:var(--line);margin:4px auto 10px}
+#sheet .head{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+#sheet .head h3{margin:0;font-size:20px}
+#toast{position:fixed;left:50%;bottom:calc(90px + var(--safe-bot));transform:translateX(-50%);
+  background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:60;
+  opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.show{opacity:1}
+</style>
+</head>
+<body>
+
+<div id="lock">
+  <div class="box">
+    <img class="logo" src="icon-180.png" alt="">
+    <h1 id="lockTitle">Smart Balance</h1>
+    <p id="lockText"></p>
+    <form id="lockForm" autocomplete="off">
+      <input id="pin1" type="password" inputmode="numeric" pattern="[0-9]*" placeholder="PIN" autocomplete="off">
+      <input id="pin2" type="password" inputmode="numeric" pattern="[0-9]*" placeholder="Repeat PIN" autocomplete="off" hidden>
+      <div class="err" id="lockErr"></div>
+      <button class="btn" type="submit" id="lockBtn">Unlock</button>
+    </form>
+    <button class="linkw" id="forgotBtn" type="button" hidden>Forgot PIN?</button>
+    <div class="small" id="lockNote"></div>
+  </div>
+</div>
+
+<div id="app" hidden>
+  <header>
+    <h2 id="title">Overview</h2>
+    <button class="iconbtn" id="lockNow" aria-label="Lock">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+    </button>
+  </header>
+  <section id="view"></section>
+  <nav class="tabs">
+    <button data-tab="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Overview</button>
+    <button data-tab="debts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>Accounts</button>
+    <button data-tab="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 8l4 4 3-3 6 6"/></svg>Plan</button>
+    <button data-tab="transfer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg>Transfer</button>
+    <button data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
+  </nav>
+</div>
+
+<div id="sheet" hidden><div class="panel" id="sheetPanel"></div></div>
+<div id="toast"></div>
+<input type="file" id="fileIn" accept=".json,application/json" hidden>
+
+<script>
+'use strict';
+/* ================= helpers ================= */
+const VERSION = '1.1';
+const STORE = 'debtapp.v1';
+const FAILS = 'debtapp.fails';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const te = new TextEncoder(), td = new TextDecoder();
+
+function num(v){
+  if (v == null) return NaN;
+  let s = String(v).trim().replace(/[\s$%]/g, '');
+  if (s === '') return NaN;
+  if (s.includes(',') && s.includes('.')) s = s.replace(/,/g, '');
+  else if (s.includes(',')) s = /,\d{1,2}$/.test(s) ? s.replace(',', '.') : s.replace(/,/g, '');
+  const n = parseFloat(s);
+  return isFinite(n) ? n : NaN;
+}
+const n0 = v => { const n = num(v); return isNaN(n) ? 0 : n; };
+function money(n, cents){
+  const v = Math.abs(n), s = v.toLocaleString('en-US', {minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: cents ? 2 : 0});
+  return (n < -0.004 ? '−' : '') + '$' + s;
+}
+const pct = r => (Math.round(r * 100) / 100).toLocaleString('en-US') + '%';
+const days = n => n + (Math.abs(n) === 1 ? ' day' : ' days');
+const months = n => n + (Math.abs(n) === 1 ? ' month' : ' months');
+
+function today(){ const d = new Date(); d.setHours(0,0,0,0); return d; }
+function iso(d){ return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
+function parseDate(s){ const [y,m,d] = String(s).split('-').map(Number); return new Date(y, m-1, d); }
+function daysUntil(s){ return Math.round((parseDate(s) - today()) / 86400000); }
+function addMonths(d, n){
+  const r = new Date(d), day = r.getDate(); r.setDate(1); r.setMonth(r.getMonth() + n);
+  r.setDate(Math.min(day, new Date(r.getFullYear(), r.getMonth()+1, 0).getDate())); return r;
+}
+function monthsUntil(s){
+  const a = today(), b = parseDate(s);
+  let m = (b.getFullYear()-a.getFullYear())*12 + (b.getMonth()-a.getMonth());
+  if (b.getDate() < a.getDate()) m--;
+  return m;
+}
+const fmtDate = d => (typeof d === 'string' ? parseDate(d) : d).toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'});
+const fmtMonth = d => d.toLocaleDateString('en-US', {month:'long', year:'numeric'});
+function ordinal(n){ const s = ['th','st','nd','rd'], v = n % 100; return n + (s[(v-20)%10] || s[v] || s[0]); }
+function nextDue(day){
+  const t = today();
+  const make = base => new Date(base.getFullYear(), base.getMonth(), Math.min(day, new Date(base.getFullYear(), base.getMonth()+1, 0).getDate()));
+  let c = make(t); if (c < t) c = make(new Date(t.getFullYear(), t.getMonth()+1, 1)); return c;
+}
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2200); }
+
+/* ================= crypto ================= */
+function b64(buf){ const b = new Uint8Array(buf); let s = ''; for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s); }
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function deriveKey(pin, salt){
+  const base = await crypto.subtle.importKey('raw', te.encode(pin), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2', salt, iterations:310000, hash:'SHA-256'}, base, {name:'AES-GCM', length:256}, false, ['encrypt','decrypt']);
+}
+async function seal(key, salt, obj){
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({name:'AES-GCM', iv}, key, te.encode(JSON.stringify(obj)));
+  return {v:1, salt:b64(salt), iv:b64(iv), ct:b64(ct)};
+}
+async function open_(blob, pin){
+  const salt = unb64(blob.salt), key = await deriveKey(pin, salt);
+  const pt = await crypto.subtle.decrypt({name:'AES-GCM', iv:unb64(blob.iv)}, key, unb64(blob.ct));
+  return {key, salt, data: JSON.parse(td.decode(pt))};
+}
+
+/* ================= state ================= */
+let S = null;          // {key, salt, data}
+let tab = 'home';
+let hiddenAt = 0;
+const blank = () => ({debts: [], settings: {budget: '', strategy: 'avalanche', warn1: 60, warn2: 30, lockAfter: 60}});
+const D = () => S.data;
+async function save(){ localStorage.setItem(STORE, JSON.stringify(await seal(S.key, S.salt, S.data))); }
+
+/* ================= lock screen ================= */
+function stored(){ try { return JSON.parse(localStorage.getItem(STORE)); } catch { return null; } }
+function fails(){ try { return JSON.parse(localStorage.getItem(FAILS)) || {n:0, until:0}; } catch { return {n:0, until:0}; } }
+
+function showLock(){
+  S = null; closeSheet();
+  $('#app').hidden = true; $('#lock').hidden = false;
+  const setup = !stored();
+  $('#lockTitle').textContent = setup ? 'Welcome to Smart Balance' : 'Smart Balance';
+  $('#lockText').textContent = setup ? 'Create a PIN: at least 4 digits, 6 is better. It encrypts all your data.' : 'Enter your PIN';
+  $('#pin2').hidden = !setup;
+  $('#lockBtn').textContent = setup ? 'Create' : 'Unlock';
+  $('#forgotBtn').hidden = setup;
+  $('#lockNote').textContent = setup ? 'Your data stays on this phone only and is never sent anywhere. If you forget your PIN, the only way to recover your data is from a backup.' : '';
+  $('#pin1').value = ''; $('#pin2').value = ''; $('#lockErr').textContent = '';
+  setTimeout(() => $('#pin1').focus(), 50);
+}
+
+$('#lockForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const p1 = $('#pin1').value.trim(), err = $('#lockErr');
+  const blob = stored();
+  if (!blob){
+    if (!/^\d{4,12}$/.test(p1)) { err.textContent = 'PIN must be 4–12 digits'; return; }
+    if (p1 !== $('#pin2').value.trim()) { err.textContent = 'PINs don’t match'; return; }
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    S = {key: await deriveKey(p1, salt), salt, data: blank()};
+    await save(); enterApp(); return;
+  }
+  const f = fails();
+  if (Date.now() < f.until){ err.textContent = 'Too many attempts. Wait ' + Math.ceil((f.until - Date.now())/1000) + ' s.'; return; }
+  $('#lockBtn').disabled = true; err.textContent = '';
+  try {
+    S = await open_(blob, p1);
+    S.data = Object.assign(blank(), S.data); S.data.settings = Object.assign(blank().settings, S.data.settings);
+    localStorage.removeItem(FAILS); enterApp();
+  } catch {
+    f.n++; if (f.n >= 5) f.until = Date.now() + Math.min(30000 * 2 ** (f.n - 5), 15 * 60000);
+    localStorage.setItem(FAILS, JSON.stringify(f));
+    err.textContent = 'Wrong PIN'; $('#pin1').value = '';
+  } finally { $('#lockBtn').disabled = false; }
+});
+
+$('#forgotBtn').addEventListener('click', () => {
+  if (!confirm('A PIN can’t be recovered: your data is encrypted with it. You can erase everything and start over (and then restore a backup if you made one). Erase?')) return;
+  if (!confirm('Really erase all data on this phone?')) return;
+  localStorage.removeItem(STORE); localStorage.removeItem(FAILS); showLock();
+});
+
+function enterApp(){ $('#lock').hidden = true; $('#app').hidden = false; render(); }
+$('#lockNow').addEventListener('click', showLock);
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) hiddenAt = Date.now();
+  else if (S && hiddenAt && Date.now() - hiddenAt > (D().settings.lockAfter ?? 60) * 1000) showLock();
+});
+
+/* ================= tabs ================= */
+const TITLES = {home:'Overview', debts:'Accounts', plan:'Payoff plan', transfer:'Balance transfer', settings:'Settings'};
+document.querySelectorAll('nav.tabs button').forEach(b => b.addEventListener('click', () => { tab = b.dataset.tab; render(); window.scrollTo(0,0); }));
+function render(){
+  if (!S) return;
+  document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  $('#title').textContent = TITLES[tab];
+  ({home: viewHome, debts: viewDebts, plan: viewPlan, transfer: viewTransfer, settings: viewSettings})[tab]();
+}
+
+/* ================= debt math ================= */
+function promoActive(d){ return !!d.promoEnd && daysUntil(d.promoEnd) > 0; }
+function rateNow(d){ return promoActive(d) ? n0(d.promoApr) : n0(d.apr); }
+const effRateNow = d => promoActive(d) && d.deferred ? n0(d.apr) : rateNow(d);
+const live = () => D().debts.filter(d => n0(d.balance) > 0.005);
+
+function alertsFor(debts){
+  const s = D().settings, out = [];
+  for (const d of debts){
+    const name = '<b>' + esc(d.name) + '</b>';
+    if (n0(d.balance) <= 0.005) continue;
+    if (d.promoEnd){
+      const dl = daysUntil(d.promoEnd);
+      const after = pct(n0(d.apr));
+      if (dl <= 0 && dl >= -45)
+        out.push({lvl:0, cls:'red', html:`${name}: the promo period ended on ${fmtDate(d.promoEnd)}. The rate is now ${after}. ${d.deferred ? 'Deferred interest may have been charged — check your statement.' : 'See the Transfer tab.'}`});
+      else if (dl > 0 && dl <= s.warn2)
+        out.push({lvl:1, cls:'red', html:`${name}: the 0% period ends in <strong>${days(dl)}</strong> (${fmtDate(d.promoEnd)}). The remaining ${money(n0(d.balance))} will be charged ${after}.${d.deferred ? ' <strong>Deferred interest:</strong> if not paid in full, interest for the whole period will be charged.' : ''}`});
+      else if (dl > s.warn2 && dl <= s.warn1)
+        out.push({lvl:2, cls:'amber', html:`${name}: promo ends ${fmtDate(d.promoEnd)} — ${days(dl)} left. To pay it off in time, pay ≈ ${money(n0(d.balance) / Math.max(1, monthsUntil(d.promoEnd)))} a month.`});
+    }
+    if (d.dueDay){
+      const nd = nextDue(+d.dueDay), dd = Math.round((nd - today()) / 86400000);
+      if (dd <= 5) out.push({lvl:3, cls:'blue', html:`${name}: payment due ${dd === 0 ? '<strong>today</strong>' : 'in ' + days(dd)} (${fmtDate(nd)})${n0(d.minPayment) ? ', minimum ' + money(n0(d.minPayment), true) : ''}.`});
+    }
+    if (d.updated && daysUntil(d.updated) < -35)
+      out.push({lvl:4, cls:'gray', html:`${name}: balance last updated ${fmtDate(d.updated)}. Enter the latest numbers.`});
+  }
+  return out.sort((a,b) => a.lvl - b.lvl);
+}
+
+/* month-by-month payoff simulation */
+function simulate(debts, budget, strategy){
+  const ds = debts.filter(d => n0(d.balance) > 0.005).map(d => ({
+    id:d.id, name:d.name, bal:n0(d.balance), apr:n0(d.apr), min:n0(d.minPayment),
+    promoApr: d.promoEnd ? n0(d.promoApr) : null, promoEnd: d.promoEnd ? parseDate(d.promoEnd) : null,
+    deferred: !!d.deferred, shadow:0, off:null}));
+  const res = {months:0, interest:0, paid:0, first:{}, order:[], never:false, short:false};
+  const sumMin = ds.reduce((s,d) => s + d.min, 0);
+  res.short = budget + 0.005 < sumMin;
+  const t0 = today();
+  let m = 0;
+  const effRate = (d, date) => { const inP = d.promoEnd && date < d.promoEnd; return inP ? (d.deferred ? d.apr : d.promoApr) : d.apr; };
+  while (ds.some(d => d.bal > 0.005)){
+    if (m >= 600){ res.never = true; break; }
+    const date = addMonths(t0, m);
+    for (const d of ds){
+      if (d.bal <= 0.005) continue;
+      const inP = d.promoEnd && date < d.promoEnd;
+      if (d.deferred && inP) d.shadow += d.bal * d.apr / 1200;
+      if (d.deferred && !inP && d.shadow > 0){ d.bal += d.shadow; res.interest += d.shadow; d.shadow = 0; }
+      const i = d.bal * (inP ? d.promoApr : d.apr) / 1200; d.bal += i; res.interest += i;
+    }
+    let avail = budget;
+    const pay = (d, p) => { d.bal -= p; avail -= p; res.paid += p; if (m === 0) res.first[d.id] = (res.first[d.id] || 0) + p; };
+    for (const d of ds) if (d.bal > 0.005) pay(d, Math.max(0, Math.min(d.min, d.bal, avail)));
+    while (avail > 0.005){
+      const lv = ds.filter(d => d.bal > 0.005); if (!lv.length) break;
+      lv.sort(strategy === 'snowball' ? (a,b) => a.bal - b.bal : (a,b) => (effRate(b,date) - effRate(a,date)) || (a.bal - b.bal));
+      pay(lv[0], Math.min(avail, lv[0].bal));
+    }
+    for (const d of ds) if (d.bal <= 0.005 && d.off === null){ d.bal = 0; d.off = m; res.order.push({name:d.name, month:m}); }
+    m++;
+  }
+  res.months = m;
+  return res;
+}
+
+function singleCost(bal, promoMonths, promoRate, apr, payment){
+  let interest = 0;
+  for (let m = 0; m < 600; m++){
+    const r = m < promoMonths ? promoRate : apr, i = bal * r / 1200;
+    if (payment <= i + 0.005 && m >= promoMonths) return {interest, months:null};
+    bal += i; interest += i; bal -= Math.min(payment, bal);
+    if (bal <= 0.005) return {interest, months:m+1};
+  }
+  return {interest, months:null};
+}
+
+/* ================= views ================= */
+const V = () => $('#view');
+
+function viewHome(){
+  const ds = live();
+  if (!D().debts.length){
+    V().innerHTML = `<div class="empty"><div class="big">👋</div><p>Add your credit cards and loans. Smart Balance will show what you pay in interest, warn you before 0% periods end, and build a payoff plan.</p><button class="btn" id="addFirst">Add your first card</button></div>`;
+    $('#addFirst').onclick = () => editDebt(null); return;
+  }
+  const total = ds.reduce((s,d) => s + n0(d.balance), 0);
+  const intMonth = ds.reduce((s,d) => s + n0(d.balance) * rateNow(d) / 1200, 0);
+  const mins = ds.reduce((s,d) => s + n0(d.minPayment), 0);
+  const wavg = total ? ds.reduce((s,d) => s + n0(d.balance) * rateNow(d), 0) / total : 0;
+  const al = alertsFor(D().debts);
+  const promos = ds.filter(promoActive).sort((a,b) => parseDate(a.promoEnd) - parseDate(b.promoEnd));
+  const top = ds.slice().sort((a,b) => (effRateNow(b) - effRateNow(a)) || (n0(a.balance) - n0(b.balance)))[0];
+  V().innerHTML = `
+    <div class="card">
+      <div class="muted small">Total balance</div>
+      <div class="big num">${money(total)}</div>
+      <div class="stats">
+        <div class="stat"><b class="num">${money(intMonth)}</b><span>interest per month now</span></div>
+        <div class="stat"><b class="num">${money(intMonth*12)}</b><span>per year at these rates</span></div>
+        <div class="stat"><b class="num">${money(mins)}</b><span>minimum payments</span></div>
+        <div class="stat"><b class="num">${pct(wavg)}</b><span>average rate</span></div>
+      </div>
+    </div>
+    ${al.length ? '<div class="section-title">Heads up</div>' + al.map(a => `<div class="alert ${a.cls}"><span class="dot"></span><div class="txt">${a.html}</div></div>`).join('') : '<div class="alert gray"><span class="dot"></span><div class="txt">No urgent alerts.</div></div>'}
+    ${promos.length ? `<div class="section-title">0% periods</div><div class="card">${promos.map(d => {
+      const dl = daysUntil(d.promoEnd), need = n0(d.balance) / Math.max(1, monthsUntil(d.promoEnd));
+      return `<div class="payrow"><div><b>${esc(d.name)}</b><div class="small muted">until ${fmtDate(d.promoEnd)} · ${days(dl)} · need ≈ ${money(need)}/mo</div></div><div class="num">${money(n0(d.balance))}</div></div>`; }).join('')}</div>` : ''}
+    ${top && effRateNow(top) > 0 ? `<div class="section-title">Tip</div><div class="card small">Your highest rate is on <b>${esc(top.name)}</b> (${pct(effRateNow(top))}${promoActive(top) && top.deferred ? ', counting deferred interest' : ''}). After minimum payments, put any extra money here. See the Plan tab for a month-by-month breakdown, and the Transfer tab to check whether a balance transfer pays off.</div>` : ''}
+    <div class="foot">Estimates only. Not financial advice.</div>`;
+}
+
+function debtCard(d){
+  const bal = n0(d.balance), pa = promoActive(d), lim = n0(d.limit);
+  let rate;
+  if (pa) { const dl = daysUntil(d.promoEnd);
+    rate = `<b>${pct(n0(d.promoApr))}</b> until ${fmtDate(d.promoEnd)} <span class="badge ${dl <= D().settings.warn2 ? 'red' : dl <= D().settings.warn1 ? 'amber' : ''}">${days(dl)}</span><br>then ${pct(n0(d.apr))}`; }
+  else rate = `<b>${pct(n0(d.apr))}</b> APR` + (d.promoEnd ? ` · promo ended ${fmtDate(d.promoEnd)}` : '');
+  const u = lim ? bal / lim * 100 : 0;
+  return `<button class="card debt" data-id="${d.id}">
+    <div class="top"><div class="name">${esc(d.name)}<span class="badge">${d.type === 'loan' ? 'loan' : 'card'}</span>${d.deferred && pa ? '<span class="badge red">deferred</span>' : ''}</div>
+      <div class="bal num">${money(bal, true)}</div></div>
+    <div class="meta">${rate}</div>
+    <div class="meta">Min. payment ${money(n0(d.minPayment), true)}${d.dueDay ? ' · due on the ' + ordinal(+d.dueDay) : ''}${bal > 0 && rateNow(d) > 0 ? ' · interest ≈ ' + money(bal*rateNow(d)/1200) + '/mo' : ''}</div>
+    ${lim ? `<div class="bar"><i class="${u > 50 ? 'bad' : u > 30 ? 'warn' : ''}" style="width:${Math.min(100,u)}%"></i></div><div class="meta">${Math.round(u)}% of ${money(lim)} limit used${u > 30 ? ' — above 30% lowers your credit score' : ''}</div>` : ''}
+    <div class="meta small">Updated ${d.updated ? fmtDate(d.updated) : '—'}</div>
+  </button>`;
+}
+
+function viewDebts(){
+  const ds = D().debts.slice().sort((a,b) => n0(b.balance) - n0(a.balance));
+  V().innerHTML = `<button class="btn" id="addDebt" style="margin-bottom:14px">+ Add a card or loan</button>
+    ${ds.length ? ds.map(debtCard).join('') : '<div class="empty">Nothing here yet.</div>'}
+    ${ds.length ? '<div class="foot">Tap a card to update its balance or edit details.</div>' : ''}`;
+  $('#addDebt').onclick = () => editDebt(null);
+  V().querySelectorAll('.debt').forEach(b => b.onclick = () => editDebt(b.dataset.id));
+}
+
+function viewPlan(){
+  const ds = live(), s = D().settings;
+  if (!ds.length){ V().innerHTML = '<div class="empty">Add your cards and loans to build a plan.</div>'; return; }
+  const sumMin = ds.reduce((a,d) => a + n0(d.minPayment), 0);
+  const budget = num(s.budget) > 0 ? num(s.budget) : Math.ceil(sumMin);
+  const r = simulate(ds, budget, s.strategy);
+  const rMin = simulate(ds, sumMin, 'avalanche');
+  const rA = s.strategy === 'avalanche' ? r : simulate(ds, budget, 'avalanche');
+  const rS = s.strategy === 'snowball' ? r : simulate(ds, budget, 'snowball');
+  const end = addMonths(today(), Math.max(0, r.months - 1));
+  const row = (label, x, on) => `<tr class="${on ? 'on' : ''}"><td>${label}</td><td class="num">${x.never ? '—' : months(x.months)}</td><td class="num">${x.never ? 'never paid off' : money(x.interest)}</td></tr>`;
+  const promoChecks = ds.filter(promoActive).map(d => {
+    const ml = Math.max(1, monthsUntil(d.promoEnd)), need = n0(d.balance) / ml, plan = r.first[d.id] || 0;
+    const left = Math.max(0, n0(d.balance) - plan * ml);
+    return plan + 0.5 >= need
+      ? `<div class="alert blue"><span class="dot"></span><div class="txt"><b>${esc(d.name)}</b>: at ${money(plan)}/mo you’ll pay it off before ${fmtDate(d.promoEnd)}.</div></div>`
+      : `<div class="alert ${d.deferred ? 'red' : 'amber'}"><span class="dot"></span><div class="txt"><b>${esc(d.name)}</b>: about ${money(left)} will be left on ${fmtDate(d.promoEnd)} at ${pct(n0(d.apr))}. To make it, you need ≈ ${money(need)}/mo (the plan has ${money(plan)}).${d.deferred ? ' <strong>Deferred interest</strong> — best to pay it off in full.' : ' Or move the rest to another 0% card closer to the deadline.'}</div></div>`;
+  }).join('');
+  V().innerHTML = `
+    <div class="card">
+      <label style="margin-top:0">How much can you pay per month across all debts?</label>
+      <input id="budget" inputmode="decimal" value="${esc(s.budget || '')}" placeholder="${money(Math.ceil(sumMin))} — sum of minimums">
+      <div class="hint">Sum of minimum payments: ${money(sumMin, true)}</div>
+      <label>Strategy</label>
+      <div class="seg" id="strat"><button data-v="avalanche" class="${s.strategy !== 'snowball' ? 'on' : ''}">Avalanche</button><button data-v="snowball" class="${s.strategy === 'snowball' ? 'on' : ''}">Snowball</button></div>
+      <div class="hint">${s.strategy === 'snowball' ? 'Smallest balance first — quick wins, but usually costs more.' : 'Highest rate first — the least interest overall.'}</div>
+    </div>
+    ${r.short ? `<div class="alert red"><span class="dot"></span><div class="txt">Your budget is less than the sum of minimum payments (${money(sumMin, true)}). A missed minimum payment means a late fee and a hit to your credit history.</div></div>` : ''}
+    <div class="card">
+      ${r.never ? '<div class="verdict bad">At this budget the debt never gets paid off: interest eats the payment. Increase the amount.</div>' :
+      `<div class="muted small">Debt-free by</div><div class="big">${fmtMonth(end)}</div>
+       <div class="stats"><div class="stat"><b>${months(r.months)}</b><span>time</span></div><div class="stat"><b class="num">${money(r.interest)}</b><span>total interest</span></div></div>`}
+    </div>
+    <div class="section-title">Comparison</div>
+    <div class="card"><table class="cmp"><tr><th>Option</th><th>Time</th><th>Interest</th></tr>
+      ${budget > sumMin + 1 ? row('Minimums only', rMin, false) : ''}
+      ${row('Avalanche', rA, s.strategy !== 'snowball')}${row('Snowball', rS, s.strategy === 'snowball')}</table>
+      ${budget > sumMin + 1 && !rMin.never && !r.never ? `<div class="hint" style="margin-top:10px">Paying ${money(budget - sumMin)} above the minimums saves ≈ <b>${money(rMin.interest - r.interest)}</b> in interest.</div>` : ''}
+    </div>
+    <div class="section-title">This month’s payments</div>
+    <div class="card">${ds.map(d => { const p = r.first[d.id] || 0, extra = p - Math.min(n0(d.minPayment), n0(d.balance));
+      return `<div class="payrow"><div>${esc(d.name)}${extra > 0.5 ? '<span class="plus">+ ' + money(extra) + ' extra</span>' : ''}</div><div class="num"><b>${money(p, true)}</b></div></div>`; }).join('')}</div>
+    ${promoChecks ? '<div class="section-title">0% periods</div>' + promoChecks : ''}
+    ${r.order.length ? `<div class="section-title">Payoff order</div><div class="card"><ol class="list">${r.order.map(o => `<li><b>${esc(o.name)}</b> — ${fmtMonth(addMonths(today(), o.month))}</li>`).join('')}</ol></div>` : ''}
+    <div class="foot">Simplified estimate: minimum payments are treated as fixed and new purchases aren’t included. Not financial advice.</div>`;
+  const b = $('#budget');
+  b.onchange = async () => { s.budget = b.value.trim(); await save(); viewPlan(); };
+  V().querySelectorAll('#strat button').forEach(x => x.onclick = async () => { s.strategy = x.dataset.v; await save(); viewPlan(); });
+}
+
+let tf = null;
+function viewTransfer(){
+  const ds = live();
+  if (!tf) tf = {id: '', amount: '', fee: '3', months: '18', promo: '0', after: '24', pay: '', cur: ''};
+  if (tf.id && !ds.find(d => d.id === tf.id)) tf.id = '';
+  if (!tf.id && !tf.amount && ds.length){
+    const best = ds.slice().sort((a,b) => ((a.type === 'loan') - (b.type === 'loan')) || (effRateNow(b) - effRateNow(a)))[0];
+    pickDebt(best);
+  }
+  const d = ds.find(x => x.id === tf.id);
+  const amt = n0(tf.amount), fee = n0(tf.fee), N = Math.round(n0(tf.months)), pr = n0(tf.promo), after = n0(tf.after), P = n0(tf.pay), cur = n0(tf.cur);
+  let out = '';
+  if (amt > 0 && P > 0){
+    const stayPromoM = d && promoActive(d) ? Math.max(0, monthsUntil(d.promoEnd)) : 0;
+    let stay = singleCost(amt, stayPromoM, d ? n0(d.promoApr) : 0, cur, P);
+    if (d && d.deferred && stayPromoM && (stay.months === null || stay.months > stayPromoM)) stay = singleCost(amt, 0, 0, cur, P); // retroactive interest
+    const feeAmt = amt * fee / 100;
+    const go = singleCost(amt + feeAmt, N, pr, after, P);
+    const goCost = go.interest + feeAmt, need = (amt + feeAmt) / Math.max(1, N);
+    const save_ = stay.interest - goCost;
+    let verdict;
+    if (go.months === null && stay.months === null) verdict = `<div class="verdict bad">At ${money(P)}/mo the debt never gets paid off either way. Increase the payment.</div>`;
+    else if (stay.months === null) verdict = `<div class="verdict good">The transfer pays off: on the current card ${money(P)}/mo never clears the debt; after the transfer it’s gone in ${months(go.months)}.</div>`;
+    else if (go.months === null) verdict = `<div class="verdict bad">After the promo ends, ${money(P)}/mo doesn’t cover the interest. A transfer won’t help without a bigger payment.</div>`;
+    else verdict = save_ > 0 ? `<div class="verdict good">The transfer pays off: you save ≈ <b>${money(save_)}</b></div>` : `<div class="verdict bad">Not worth it: you’d pay ≈ ${money(-save_)} more. The fee is bigger than the interest saved.</div>`;
+    out = `${verdict}
+      <div class="card"><table class="cmp"><tr><th></th><th>Stay</th><th>Transfer</th></tr>
+        <tr><td>Fee</td><td class="num">—</td><td class="num">${money(feeAmt)}</td></tr>
+        <tr><td>Interest</td><td class="num">${stay.months === null ? '∞' : money(stay.interest)}</td><td class="num">${go.months === null ? '∞' : money(go.interest)}</td></tr>
+        <tr class="on"><td>Total cost</td><td class="num">${stay.months === null ? '∞' : money(stay.interest)}</td><td class="num">${go.months === null ? '∞' : money(goCost)}</td></tr>
+        <tr><td>Time</td><td class="num">${stay.months === null ? 'never' : months(stay.months)}</td><td class="num">${go.months === null ? 'never' : months(go.months)}</td></tr></table>
+        <div class="hint" style="margin-top:10px">To clear it within the ${months(N)} promo period, pay ≈ <b>${money(need)}</b>/mo.</div></div>`;
+  }
+  V().innerHTML = `
+    <div class="card">
+      <label style="margin-top:0">Which balance to transfer</label>
+      <select id="tSel"><option value="">— custom amount —</option>${ds.map(x => `<option value="${x.id}" ${x.id === tf.id ? 'selected' : ''}>${esc(x.name)} · ${money(n0(x.balance))}</option>`).join('')}</select>
+      <div class="grid2">
+        <div><label>Amount, $</label><input data-k="amount" inputmode="decimal" value="${esc(tf.amount)}"></div>
+        <div><label>Current APR, %</label><input data-k="cur" inputmode="decimal" value="${esc(tf.cur)}"></div>
+      </div>
+      ${d && promoActive(d) ? `<div class="hint">This card is still at ${pct(n0(d.promoApr))} until ${fmtDate(d.promoEnd)} — that’s included.</div>` : ''}
+      <div class="section-title" style="margin:18px 0 0">New card</div>
+      <div class="grid2">
+        <div><label>Transfer fee, %</label><input data-k="fee" inputmode="decimal" value="${esc(tf.fee)}"></div>
+        <div><label>Promo, months</label><input data-k="months" inputmode="numeric" value="${esc(tf.months)}"></div>
+        <div><label>Promo APR, %</label><input data-k="promo" inputmode="decimal" value="${esc(tf.promo)}"></div>
+        <div><label>APR after promo, %</label><input data-k="after" inputmode="decimal" value="${esc(tf.after)}"></div>
+      </div>
+      <label>Your monthly payment, $</label>
+      <input data-k="pay" inputmode="decimal" value="${esc(tf.pay)}">
+    </div>
+    ${out}
+    <div class="section-title">Where to find offers</div>
+    <div class="card small">
+      Current 0% balance transfer cards (compare promo length, fee and the rate after):
+      <ul class="list">
+        <li><a href="https://www.nerdwallet.com/best/credit-cards/balance-transfer" target="_blank" rel="noopener">NerdWallet</a></li>
+        <li><a href="https://www.experian.com/credit-cards/best-balance-transfer/" target="_blank" rel="noopener">Experian</a></li>
+        <li><a href="https://www.creditkarma.com/credit-cards/i/best-balance-transfer-credit-cards" target="_blank" rel="noopener">Credit Karma</a> — shows your approval odds</li>
+      </ul>
+    </div>
+    <div class="section-title">Good to know</div>
+    <div class="card small"><ul class="list">
+      <li>You can’t transfer a balance between cards from the <b>same bank</b>.</li>
+      <li>The promo rate usually applies only to transfers made within 60–120 days of opening the card.</li>
+      <li>The transfer is capped by the new card’s credit limit (and the fee counts toward it).</li>
+      <li>Don’t make new purchases on the transfer card: they may be charged the regular rate.</li>
+      <li>Keep paying the minimum on the old card until the transfer completes (up to 2 weeks).</li>
+      <li>Applying is a hard inquiry: your score dips by a few points for a while.</li>
+      <li>Sometimes it’s enough to call your bank and ask for a lower rate or a promo offer.</li>
+    </ul></div>
+    <div class="foot">Not financial advice. Check card terms on the bank’s website.</div>`;
+  $('#tSel').onchange = e => { const x = ds.find(y => y.id === e.target.value); if (x) pickDebt(x); else { tf.id = ''; } viewTransfer(); };
+  V().querySelectorAll('input[data-k]').forEach(i => i.onchange = () => { tf[i.dataset.k] = i.value.trim(); viewTransfer(); });
+}
+function pickDebt(x){
+  tf.id = x.id; tf.amount = String(Math.round(n0(x.balance)*100)/100); tf.cur = String(n0(x.apr));
+  tf.pay = String(Math.max(n0(x.minPayment), Math.ceil(n0(x.balance) * (1 + n0(tf.fee) / 100) / Math.max(1, n0(tf.months) || 18))));
+}
+
+function viewSettings(){
+  const s = D().settings;
+  V().innerHTML = `
+    <div class="section-title">Alerts</div>
+    <div class="card">
+      <div class="grid2">
+        <div><label style="margin-top:0">First alert, days before promo ends</label><input id="w1" inputmode="numeric" value="${s.warn1}"></div>
+        <div><label style="margin-top:0">Urgent alert, days</label><input id="w2" inputmode="numeric" value="${s.warn2}"></div>
+      </div>
+      <label>Lock when the app is in the background</label>
+      <select id="la">${[[0,'Immediately'],[60,'After 1 minute'],[300,'After 5 minutes'],[900,'After 15 minutes']].map(([v,t]) => `<option value="${v}" ${+s.lockAfter === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
+    </div>
+    <div class="section-title">Security & backups</div>
+    <div class="card">
+      <button class="btn secondary" id="chPin">Change PIN</button>
+      <button class="btn secondary" id="exp">Save a backup</button>
+      <button class="btn secondary" id="imp">Restore from backup</button>
+      <div class="hint" style="margin-top:10px">A backup is an encrypted file. It opens only with the PIN you had when you saved it. Keep it in iCloud Drive or the Files app.</div>
+    </div>
+    <div class="section-title">Danger zone</div>
+    <div class="card"><button class="btn danger" id="wipe">Delete all data</button></div>
+    <div class="section-title">About</div>
+    <div class="card small muted">
+      All data is stored only on this device, encrypted with your PIN (AES-256), and never sent anywhere. No card numbers needed — just a name you’ll recognize.<br><br>
+      Estimates only. Not financial advice. Smart Balance ${VERSION}.
+    </div>`;
+  const upd = async () => {
+    const a = Math.round(num($('#w1').value)), b = Math.round(num($('#w2').value));
+    if (a > 0) s.warn1 = a; if (b > 0) s.warn2 = Math.min(b, s.warn1);
+    s.lockAfter = +$('#la').value; await save(); toast('Saved');
+  };
+  $('#w1').onchange = upd; $('#w2').onchange = upd; $('#la').onchange = upd;
+  $('#chPin').onclick = changePin;
+  $('#exp').onclick = exportBackup;
+  $('#imp').onclick = () => { $('#fileIn').value = ''; $('#fileIn').click(); };
+  $('#wipe').onclick = () => {
+    if (!confirm('Delete all cards and settings from this phone?')) return;
+    if (!confirm('This can’t be undone. Delete?')) return;
+    localStorage.removeItem(STORE); showLock();
+  };
+}
+
+/* ================= sheet / forms ================= */
+function openSheet(html){ $('#sheetPanel').innerHTML = '<div class="grab"></div>' + html; $('#sheet').hidden = false; $('#sheetPanel').scrollTop = 0; }
+function closeSheet(){ $('#sheet').hidden = true; $('#sheetPanel').innerHTML = ''; }
+$('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') closeSheet(); });
+
+function editDebt(id){
+  const d = id ? D().debts.find(x => x.id === id) : {type:'card', promoApr:'0'};
+  const v = k => esc(d[k] ?? '');
+  openSheet(`
+    <div class="head"><h3>${id ? 'Edit' : 'New account'}</h3><button class="link" id="cancel">Cancel</button></div>
+    <form id="df">
+      <div class="seg" id="typ" style="margin-top:10px"><button type="button" data-v="card" class="${d.type !== 'loan' ? 'on' : ''}">Credit card</button><button type="button" data-v="loan" class="${d.type === 'loan' ? 'on' : ''}">Loan</button></div>
+      <label>Name</label>
+      <input name="name" value="${v('name')}" placeholder="e.g. Chase Freedom ••1234" required>
+      <div class="hint">No card number needed — just a name you’ll recognize.</div>
+      <div class="grid2">
+        <div><label>Current balance, $</label><input name="balance" inputmode="decimal" value="${v('balance')}" required></div>
+        <div><label>Min. payment, $</label><input name="minPayment" inputmode="decimal" value="${v('minPayment')}"></div>
+        <div><label>Regular APR, %</label><input name="apr" inputmode="decimal" value="${v('apr')}" placeholder="24.99"></div>
+        <div><label>Due day</label><input name="dueDay" inputmode="numeric" value="${v('dueDay')}" placeholder="1–31"></div>
+      </div>
+      <div id="limWrap" ${d.type === 'loan' ? 'hidden' : ''}><label>Credit limit, $ (optional)</label><input name="limit" inputmode="decimal" value="${v('limit')}"></div>
+      <div class="section-title" style="margin:20px 0 0">0% / promo period</div>
+      <div class="grid2">
+        <div><label>Promo APR, %</label><input name="promoApr" inputmode="decimal" value="${v('promoApr')}"></div>
+        <div><label>Ends on</label><input name="promoEnd" type="date" value="${v('promoEnd')}"></div>
+      </div>
+      <div class="hint">Leave the date empty if there’s no promo.</div>
+      <label class="check"><input type="checkbox" name="deferred" ${d.deferred ? 'checked' : ''}><span>Deferred interest — common on store cards: if not paid in full by the end date, interest for the whole period is charged.</span></label>
+      <label>Notes</label>
+      <textarea name="notes" rows="2">${v('notes')}</textarea>
+      <div class="err" id="dfErr" style="color:var(--red);min-height:20px;margin-top:8px;font-size:14px"></div>
+      <button class="btn" type="submit">Save</button>
+      ${id ? '<button class="btn danger" type="button" id="del">Delete</button>' : ''}
+    </form>`);
+  let type = d.type || 'card';
+  $('#cancel').onclick = closeSheet;
+  document.querySelectorAll('#typ button').forEach(b => b.onclick = () => {
+    type = b.dataset.v; document.querySelectorAll('#typ button').forEach(x => x.classList.toggle('on', x === b));
+    $('#limWrap').hidden = type === 'loan';
+  });
+  $('#df').onsubmit = async e => {
+    e.preventDefault();
+    const f = new FormData(e.target), g = k => String(f.get(k) ?? '').trim();
+    const name = g('name'), bal = num(g('balance'));
+    if (!name){ $('#dfErr').textContent = 'Enter a name'; return; }
+    if (isNaN(bal) || bal < 0){ $('#dfErr').textContent = 'Enter the balance as a number'; return; }
+    const due = g('dueDay') ? Math.round(num(g('dueDay'))) : '';
+    if (due !== '' && !(due >= 1 && due <= 31)){ $('#dfErr').textContent = 'Due day must be 1–31'; return; }
+    const rec = {
+      id: id || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2)),
+      type, name, balance: String(bal), minPayment: g('minPayment') ? String(n0(g('minPayment'))) : '',
+      apr: g('apr') ? String(n0(g('apr'))) : '', dueDay: due === '' ? '' : String(due),
+      limit: type === 'card' && g('limit') ? String(n0(g('limit'))) : '',
+      promoApr: g('promoApr') ? String(n0(g('promoApr'))) : '0', promoEnd: g('promoEnd'),
+      deferred: !!f.get('deferred'), notes: g('notes'),
+      updated: id && n0(d.balance) === bal ? (d.updated || iso(today())) : iso(today())
+    };
+    if (id) D().debts[D().debts.findIndex(x => x.id === id)] = rec; else D().debts.push(rec);
+    await save(); closeSheet(); render(); toast('Saved');
+  };
+  if (id) $('#del').onclick = async () => {
+    if (!confirm('Delete “' + d.name + '”?')) return;
+    D().debts = D().debts.filter(x => x.id !== id); await save(); closeSheet(); render();
+  };
+}
+
+function changePin(){
+  openSheet(`<div class="head"><h3>New PIN</h3><button class="link" id="cancel">Cancel</button></div>
+    <form id="pf"><label>New PIN (4–12 digits)</label><input id="np1" type="password" inputmode="numeric" pattern="[0-9]*">
+    <label>Repeat</label><input id="np2" type="password" inputmode="numeric" pattern="[0-9]*">
+    <div id="pfErr" style="color:var(--red);min-height:20px;margin:8px 0;font-size:14px"></div>
+    <button class="btn" type="submit">Change PIN</button></form>`);
+  $('#cancel').onclick = closeSheet;
+  $('#pf').onsubmit = async e => {
+    e.preventDefault();
+    const a = $('#np1').value.trim(), b = $('#np2').value.trim();
+    if (!/^\d{4,12}$/.test(a)) { $('#pfErr').textContent = 'PIN must be 4–12 digits'; return; }
+    if (a !== b) { $('#pfErr').textContent = 'PINs don’t match'; return; }
+    S.salt = crypto.getRandomValues(new Uint8Array(16)); S.key = await deriveKey(a, S.salt);
+    await save(); closeSheet(); toast('PIN changed');
+  };
+}
+
+async function exportBackup(){
+  await save();
+  const blob = Object.assign({app:'smart-balance', exported: iso(today())}, stored());
+  const name = 'smart-balance-backup-' + iso(today()) + '.json';
+  const file = new File([JSON.stringify(blob)], name, {type:'application/json'});
+  try {
+    if (navigator.canShare && navigator.canShare({files:[file]})) { await navigator.share({files:[file], title:name}); return; }
+  } catch (e) { if (e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  toast('Backup saved');
+}
+
+$('#fileIn').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  let blob; try { blob = JSON.parse(await f.text()); if (!blob.ct || !blob.salt || !blob.iv) throw 0; }
+  catch { toast('That’s not a backup file'); return; }
+  openSheet(`<div class="head"><h3>Restore backup</h3><button class="link" id="cancel">Cancel</button></div>
+    <p class="small muted">Backup from ${blob.exported ? fmtDate(blob.exported) : '—'}. Enter the PIN you had when you saved it. The data currently on this phone will be replaced.</p>
+    <form id="rf"><input id="rp" type="password" inputmode="numeric" pattern="[0-9]*" placeholder="Backup PIN">
+    <div id="rfErr" style="color:var(--red);min-height:20px;margin:8px 0;font-size:14px"></div>
+    <button class="btn" type="submit">Restore</button></form>`);
+  $('#cancel').onclick = closeSheet;
+  $('#rf').onsubmit = async ev => {
+    ev.preventDefault();
+    try {
+      const o = await open_(blob, $('#rp').value.trim());
+      S.data = Object.assign(blank(), o.data); S.data.settings = Object.assign(blank().settings, o.data.settings);
+      await save(); closeSheet(); tab = 'debts'; render(); toast('Data restored');
+    } catch { $('#rfErr').textContent = 'Wrong PIN for this backup'; }
+  };
+});
+
+/* ================= start ================= */
+if (!window.crypto || !crypto.subtle){
+  document.body.innerHTML = '<div style="padding:40px 24px;font:16px -apple-system,sans-serif">Open this app via an https:// link — encryption isn’t available without a secure connection.</div>';
+} else {
+  showLock();
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
